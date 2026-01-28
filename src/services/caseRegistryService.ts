@@ -260,8 +260,8 @@ export const createCase = async (
 
     return newCase;
   } catch (error) {
-    console.error('Erro ao criar caso:', error);
-    return null;
+    const msg = error instanceof Error ? error.message : String(error);
+    throw new Error(`Falha ao criar caso "${name}": ${msg}`);
   }
 };
 
