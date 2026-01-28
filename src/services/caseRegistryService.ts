@@ -120,7 +120,9 @@ export const isWorkspaceConfigured = async (): Promise<boolean> => {
  */
 export const loadRegistry = async (): Promise<CaseRegistry | null> => {
   const root = getWorkspaceRoot();
-  if (!root) return null;
+  if (!root) {
+    throw new Error('Workspace root nao definido no localStorage');
+  }
 
   try {
     const registryPath = await join(root, REGISTRY_FILENAME);
@@ -142,8 +144,8 @@ export const loadRegistry = async (): Promise<CaseRegistry | null> => {
 
     return registry;
   } catch (error) {
-    console.error('Erro ao carregar registry:', error);
-    return null;
+    const msg = error instanceof Error ? error.message : String(error);
+    throw new Error(`Falha ao carregar registry: ${msg}`);
   }
 };
 
@@ -152,15 +154,20 @@ export const loadRegistry = async (): Promise<CaseRegistry | null> => {
  */
 export const saveRegistry = async (registry: CaseRegistry): Promise<boolean> => {
   try {
-    const registryPath = await join(registry.workspaceRoot, REGISTRY_FILENAME);
+    // Verificar se pasta existe, criar se nao
+    const rootExists = await exists(registry.workspaceRoot);
+    if (!rootExists) {
+      await mkdir(registry.workspaceRoot, { recursive: true });
+    }
 
+    const registryPath = await join(registry.workspaceRoot, REGISTRY_FILENAME);
     registry.updatedAt = new Date().toISOString();
 
     await writeTextFile(registryPath, JSON.stringify(registry, null, 2));
     return true;
   } catch (error) {
-    console.error('Erro ao salvar registry:', error);
-    return false;
+    const msg = error instanceof Error ? error.message : String(error);
+    throw new Error(`Falha ao salvar registry em ${registry.workspaceRoot}: ${msg}`);
   }
 };
 
@@ -194,10 +201,14 @@ export const createCase = async (
     tags?: string[];
   }
 ): Promise<CaseRegistryEntry | null> => {
+  const root = getWorkspaceRoot();
+  if (!root) {
+    throw new Error('Workspace nao configurado. Configure um workspace primeiro.');
+  }
+
   const registry = await loadRegistry();
   if (!registry) {
-    console.error('Registry nao carregado');
-    return null;
+    throw new Error(`Registry nao pode ser carregado. Workspace: ${root}`);
   }
 
   try {

@@ -12,6 +12,7 @@ import { sendPromptToAgent } from './services/adkService';
 import { runJurisprudenceAgent, startAndRunCaseSession, PipelineProgress } from './services/agentBridge';
 import {
   getWorkspaceRoot,
+  setWorkspaceRoot as persistWorkspaceRoot,
   isWorkspaceConfigured,
   selectWorkspaceRoot,
   loadRegistry,
@@ -176,13 +177,14 @@ const App: React.FC = () => {
 
   // Handler para configurar workspace
   const handleWorkspaceComplete = useCallback(async (path: string) => {
-    setWorkspaceRoot(path);
+    persistWorkspaceRoot(path); // Salva no localStorage
+    setWorkspaceRoot(path);     // Atualiza estado local
     setShowWorkspaceSetup(false);
     await refreshCases();
   }, [refreshCases]);
 
-  // Handler para criar novo caso
-  const handleCreateCase = useCallback(async (data: NewCaseData): Promise<boolean> => {
+  // Handler para criar novo caso - retorna {success, error?}
+  const handleCreateCase = useCallback(async (data: NewCaseData): Promise<{success: boolean; error?: string}> => {
     try {
       const newCase = await createCase(data.name, {
         number: data.number,
@@ -194,12 +196,13 @@ const App: React.FC = () => {
       if (newCase) {
         await refreshCases();
         setActiveCaseId(newCase.id);
-        return true;
+        return { success: true };
       }
-      return false;
+      return { success: false, error: 'createCase retornou null' };
     } catch (e) {
-      console.error('Erro ao criar caso:', e);
-      return false;
+      const errorMsg = e instanceof Error ? e.message : String(e);
+      console.error('Erro ao criar caso:', errorMsg);
+      return { success: false, error: errorMsg };
     }
   }, [refreshCases]);
 

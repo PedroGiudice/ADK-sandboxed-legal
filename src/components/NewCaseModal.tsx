@@ -3,7 +3,7 @@ import React, { useState } from 'react';
 interface NewCaseModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onCreate: (data: NewCaseData) => Promise<boolean>;
+  onCreate: (data: NewCaseData) => Promise<{success: boolean; error?: string}>;
   existingClients?: string[];
 }
 
@@ -58,7 +58,7 @@ const NewCaseModal: React.FC<NewCaseModalProps> = ({
     setError(null);
 
     try {
-      const success = await onCreate({
+      const result = await onCreate({
         name: name.trim(),
         number: number.trim() || undefined,
         client: client.trim() || undefined,
@@ -66,7 +66,7 @@ const NewCaseModal: React.FC<NewCaseModalProps> = ({
         tags: selectedTags.length > 0 ? selectedTags : undefined
       });
 
-      if (success) {
+      if (result.success) {
         // Reset form
         setName('');
         setNumber('');
@@ -75,10 +75,11 @@ const NewCaseModal: React.FC<NewCaseModalProps> = ({
         setSelectedTags([]);
         onClose();
       } else {
-        setError('Erro ao criar caso. Tente novamente.');
+        setError(result.error || 'Erro ao criar caso. Tente novamente.');
       }
     } catch (e) {
-      setError('Erro inesperado ao criar caso.');
+      const msg = e instanceof Error ? e.message : String(e);
+      setError(`Erro inesperado: ${msg}`);
       console.error('Create case error:', e);
     } finally {
       setIsCreating(false);

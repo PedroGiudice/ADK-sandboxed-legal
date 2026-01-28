@@ -314,7 +314,7 @@ const ChatWorkspace: React.FC<ChatWorkspaceProps> = ({ activeAgent, activeCaseId
       <div className="flex-shrink-0 h-14 flex items-center justify-between px-6 border-b border-border bg-surface/95 backdrop-blur-sm z-10">
          <div className="flex flex-col">
             <h1 className="text-foreground font-medium text-sm flex items-center gap-2">
-                {activeAgent.name}
+                {activeAgent?.name || 'Selecione um agente'}
             </h1>
             <div className="flex items-center gap-2 mt-0.5">
                 <span className={`w-1.5 h-1.5 rounded-full ${isLoading ? 'bg-warning animate-pulse' : 'bg-success'}`}></span>
