@@ -173,6 +173,20 @@ Em `tauri.conf.json`, apenas:
 
 ---
 
+## Gestao de Issues e Roadmap (Linear)
+
+Issue tracking e roadmap via **Linear** (MCP: `mcp__linear__*`). Workspace: `cmr-auto`, Team: `Cmr-auto`, Project: `ADK-sandboxed-legal`.
+
+- **Registrar proativamente**: bugs identificados, ideias de features, decisoes tecnicas, divida tecnica
+- **NAO registrar**: passos de execucao, tarefas mecanicas, coisas sendo feitas agora
+- **Roadmap**: planos futuros viram **milestones** no project relevante; issues so quando for executar
+- **Commits**: referenciar issue quando relevante: `fix(escopo): descricao (CMR-XX)`
+- **PRs**: `Fixes CMR-XX` no body fecha issue automaticamente
+
+Ver `~/.claude/rules/git-workflow.md` para detalhes completos.
+
+---
+
 ## Erros Aprendidos
 
 **INSTRUCAO PARA CLAUDE:** Adicione uma entrada aqui quando:
@@ -235,6 +249,20 @@ bunx tsc --noEmit
 ### Comandos (.claude/commands/)
 - /commit - Cria commit seguindo convencoes
 - /deep-research - Pesquisa profunda
+
+---
+
+## Context Offloading (Gemini Bridge Plugin)
+
+Plugin `gemini-bridge@opc-plugins` invoca Gemini CLI via MCP server para exploracao
+e analise pesada de codigo. Preserva a janela de contexto do Claude.
+
+- **Plugin:** `gemini-bridge@opc-plugins` (MCP server Python, zero deps)
+- **Tool:** `mcp__gemini_bridge__explore` (modes: onboarding, targeted, verify, research)
+- **Subagente:** `gemini-bridge-explorer` (restrito a apenas a tool acima)
+- **Skill:** `gemini-bridge:delegation` (protocolo de delegacao)
+- **Hook:** PreToolUse bloqueia Task(Explore) e redireciona para o plugin
+- **Regras detalhadas:** `~/.claude/rules/gemini-offloading.md`
 
 ---
 
