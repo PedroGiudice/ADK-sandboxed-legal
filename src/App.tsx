@@ -183,6 +183,14 @@ const App: React.FC = () => {
     await refreshCases();
   }, [refreshCases]);
 
+  // Handler para alterar workspace via ConfigPanel
+  const handleChangeWorkspace = useCallback(async () => {
+    const selected = await selectWorkspaceRoot();
+    if (selected) {
+      await handleWorkspaceComplete(selected);
+    }
+  }, [handleWorkspaceComplete]);
+
   // Handler para criar novo caso - retorna {success, error?}
   const handleCreateCase = useCallback(async (data: NewCaseData): Promise<{success: boolean; error?: string}> => {
     try {
@@ -428,6 +436,8 @@ const App: React.FC = () => {
             config={runtimeConfig}
             onUpdateConfig={setRuntimeConfig}
             onClearChat={handleClearChat}
+            workspaceRoot={workspaceRoot}
+            onSelectWorkspace={handleChangeWorkspace}
           />
 
           <IntegrationsPanel

@@ -67,8 +67,8 @@ visual_verifier/
 
 ```bash
 # Comando direto (de qualquer lugar)
-/home/cmr-auto/claude-work/repos/lex-vector/adk-agents/visual_verifier/.venv/bin/python3 \
-  /home/cmr-auto/claude-work/repos/lex-vector/adk-agents/visual_verifier/verify.py \
+/home/opc/ADK-sandboxed-legal/adk-agents/visual_verifier/.venv/bin/python3 \
+  /home/opc/ADK-sandboxed-legal/adk-agents/visual_verifier/verify.py \
   quick https://localhost:3000
 ```
 

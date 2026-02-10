@@ -9,9 +9,11 @@ interface ConfigPanelProps {
   config: RuntimeConfig;
   onUpdateConfig: (newConfig: RuntimeConfig) => void;
   onClearChat?: () => void;
+  workspaceRoot?: string | null;
+  onSelectWorkspace?: () => void;
 }
 
-const ConfigPanel: React.FC<ConfigPanelProps> = ({ isOpen, onClose, config, onUpdateConfig, onClearChat }) => {
+const ConfigPanel: React.FC<ConfigPanelProps> = ({ isOpen, onClose, config, onUpdateConfig, onClearChat, workspaceRoot, onSelectWorkspace }) => {
   const [showApiKey, setShowApiKey] = useState(false);
   const [apiKeyInput, setApiKeyInput] = useState(config.geminiApiKey || '');
   const [currentFont, setCurrentFont] = useState(loadFont);
@@ -65,6 +67,37 @@ const ConfigPanel: React.FC<ConfigPanelProps> = ({ isOpen, onClose, config, onUp
 
         {/* Form Fields */}
         <div className="flex-1 overflow-y-auto p-5 space-y-6">
+
+            {/* Workspace */}
+            <div className="space-y-3">
+                <label className="text-xs font-semibold text-accent uppercase tracking-wide flex items-center gap-2">
+                  <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20">
+                    <path d="M2 6a2 2 0 012-2h5l2 2h5a2 2 0 012 2v6a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" />
+                  </svg>
+                  Workspace
+                </label>
+                <div className="bg-surface-elevated border border-border rounded p-3">
+                    <p className="text-sm text-foreground font-mono truncate" title={workspaceRoot || 'Nao configurado'}>
+                        {workspaceRoot || 'Nao configurado'}
+                    </p>
+                </div>
+                {onSelectWorkspace && (
+                    <button
+                        onClick={onSelectWorkspace}
+                        className="w-full py-2 bg-surface-elevated hover:bg-surface-alt border border-border hover:border-accent/30 text-foreground rounded text-sm transition-colors flex items-center justify-center gap-2"
+                    >
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z" />
+                        </svg>
+                        Alterar Workspace
+                    </button>
+                )}
+                <p className="text-[10px] text-foreground-subtle">
+                    Diretorio raiz onde os casos sao armazenados.
+                </p>
+            </div>
+
+            <hr className="border-border" />
 
             {/* Theme Selector */}
             <div className="space-y-3">

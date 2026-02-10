@@ -70,63 +70,65 @@ Propagar o erro com contexto em vez de silencia-lo.
 ## Issue #3: Forbidden Path - Plugin FS do Tauri 2.x
 
 **Data:** 2026-01-28
-**Commits:** fe6a292, 12c0854
+**Commits:** fe6a292, 12c0854, (pendente)
+**Status:** Em investigacao - correcao anterior insuficiente
 
 ### Sintoma
-Erro `forbidden path: /home/user/Documents/Workspace/.registry.json` ao tentar acessar arquivos do workspace, mesmo com permissoes configuradas.
+Erro `forbidden path: /home/user/Documents/Workspace/.registry.json` ao tentar criar ou acessar casos no workspace.
 
 ### Causa Raiz
-Bug conhecido no Tauri 2.x onde wildcards genericos (`**`) e a variavel `$HOME` nao funcionam corretamente no Linux para permissoes de filesystem.
+Bug conhecido no Tauri 2.x onde scopes manuais com variaveis (`$HOME/**`, `$DOCUMENT/**`) nao funcionam corretamente no Linux.
 
 **Referencias:**
 - https://github.com/tauri-apps/tauri/issues/10330
 - https://github.com/tauri-apps/tauri/issues/12329
 - https://github.com/tauri-apps/plugins-workspace/issues/1533
 
-**Configuracao problematica:**
+### Historico de Tentativas
+
+**Tentativa 1** (fe6a292): Usar variaveis especificas em vez de `**`
+- Resultado: Insuficiente - erro persistiu
+
+**Tentativa 2** (12c0854): Adicionar mais variaveis ($DOCUMENT, $DOWNLOAD, etc.)
+- Resultado: Insuficiente - erro persistiu
+
+**Tentativa 3** (pendente): Duas mudancas:
+1. Usar **permission sets pre-definidos** do Tauri em vez de scopes manuais
+2. Adicionar **tauri-plugin-persisted-scope** para persistir paths selecionados via dialog
+
+### Correcao Atual
+
+**1. Permission sets pre-definidos** (mais robustos que scopes manuais):
 ```json
-{
-  "identifier": "fs:allow-exists",
-  "allow": [{ "path": "**" }]
-}
+"fs:allow-home-read-recursive",
+"fs:allow-home-write-recursive",
+"fs:allow-home-meta-recursive",
+"fs:allow-document-read-recursive",
+"fs:allow-document-write-recursive",
+"fs:allow-document-meta-recursive"
 ```
 
-### Correcao
-Usar variaveis de diretorio especificas do Tauri em vez de wildcards genericos.
-
-```json
-{
-  "identifier": "fs:allow-exists",
-  "allow": [
-    { "path": "$HOME/**" },
-    { "path": "$DOCUMENT/**" },
-    { "path": "$DOWNLOAD/**" },
-    { "path": "$DESKTOP/**" },
-    { "path": "$APPDATA/**" },
-    { "path": "$APPLOCALDATA/**" },
-    { "path": "$APPCONFIG/**" },
-    { "path": "$RESOURCE/**" }
-  ]
-}
+**2. Plugin persisted-scope** (Cargo.toml):
+```toml
+tauri-plugin-persisted-scope = "2"
 ```
 
-**Nota:** A variavel `$DOCUMENT` e necessaria porque mapeia explicitamente para `~/Documents`, onde workspaces sao comumente armazenados. A variavel `$HOME` sozinha tem bugs no Linux.
+**3. Inicializacao** (lib.rs):
+```rust
+.plugin(tauri_plugin_persisted_scope::init())
+```
+
+### Como o persisted-scope funciona
+- Quando usuario seleciona diretorio via dialog, Tauri concede acesso temporario
+- O plugin persisted-scope salva esse acesso em disco
+- Ao reiniciar o app, o acesso e restaurado automaticamente
+
+**IMPORTANTE:** Apos essa atualizacao, o usuario deve re-selecionar o workspace uma vez para que o path seja persistido.
 
 ### Arquivos Afetados
 - `src-tauri/capabilities/default.json`
-
-### Variaveis Tauri Disponiveis
-
-| Variavel | Diretorio |
-|----------|-----------|
-| `$HOME` | `/home/user` |
-| `$DOCUMENT` | `/home/user/Documents` |
-| `$DOWNLOAD` | `/home/user/Downloads` |
-| `$DESKTOP` | `/home/user/Desktop` |
-| `$APPDATA` | `~/.local/share` (Linux) |
-| `$APPLOCALDATA` | `~/.local/share` (Linux) |
-| `$APPCONFIG` | `~/.config` (Linux) |
-| `$RESOURCE` | Recursos embutidos do app |
+- `src-tauri/Cargo.toml`
+- `src-tauri/src/lib.rs`
 
 ---
 
@@ -213,6 +215,25 @@ createRoot(document.getElementById('root')!).render(
 | d1d7853 | fix(case-registry): propagar erros em createCase em vez de silenciar |
 | fe6a292 | fix(tauri): usar variaveis Tauri em vez de wildcard no scope fs |
 | 12c0854 | fix(tauri): adicionar $DOCUMENT e outras variaveis ao scope fs |
+| (pendente) | fix(tauri): usar permission sets pre-definidos + persisted-scope |
+
+---
+
+## Feature Requests
+
+### FR-1: Alterar Workspace Root
+
+**Status:** Pendente
+**Prioridade:** Media
+
+**Descricao:**
+Atualmente nao existe opcao na UI para alterar o workspace root depois de selecionado. O usuario precisa modificar manualmente o localStorage.
+
+**Requisitos:**
+- Adicionar botao em ConfigPanel ou Sidebar para "Alterar Workspace"
+- Mostrar path atual do workspace
+- Permitir selecionar novo diretorio via dialog
+- Migrar ou oferecer opcao de migrar cases existentes
 
 ---
 
@@ -220,6 +241,7 @@ createRoot(document.getElementById('root')!).render(
 
 1. **Sempre usar optional chaining** ao acessar propriedades de objetos que podem ser null/undefined
 2. **Nunca silenciar erros** - propagar com contexto para facilitar debugging
-3. **Tauri 2.x no Linux** tem bugs com `$HOME` e wildcards genericos - usar variaveis especificas como `$DOCUMENT`
-4. **ErrorBoundary e essencial** para exibir erros de React ao usuario em vez de tela branca
-5. **Persistencia vs Estado** - distinguir claramente entre estado local (useState) e persistencia (localStorage/service)
+3. **Tauri 2.x no Linux** tem bugs com scopes manuais - usar **permission sets pre-definidos** (`fs:allow-home-read-recursive`) em vez de scopes manuais (`{ "path": "$HOME/**" }`)
+4. **tauri-plugin-persisted-scope** - Essencial para persistir acesso a diretorios selecionados via dialog entre sessoes
+5. **ErrorBoundary e essencial** para exibir erros de React ao usuario em vez de tela branca
+6. **Persistencia vs Estado** - distinguir claramente entre estado local (useState) e persistencia (localStorage/service)
